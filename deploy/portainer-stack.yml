@@ -1,0 +1,23 @@
+# XAlfred Server，部署步骤见同目录 README.md。
+# Portainer → Stacks → Add stack → Repository，Compose path 填 deploy/portainer-stack.yml。
+# 镜像由 .github/workflows/server-image.yml 构建推到 GHCR，不在服务器上构建。
+services:
+  xalfred:
+    image: ghcr.io/xiangdong1987/xalfred-server:latest
+    container_name: xalfred
+    restart: unless-stopped
+    env_file:
+      # Portainer 把 stack 的 Environment variables 写到仓库根目录的 stack.env，相对本文件是 ../
+      - path: ../stack.env
+        required: true
+    environment:
+      XALFRED_ADDR: ":8080"
+    ports:
+      # 只绑本机，由宿主机 nginx 反代对外。
+      - "127.0.0.1:8090:8080"
+    networks:
+      - xalfred-network
+
+networks:
+  xalfred-network:
+    external: true

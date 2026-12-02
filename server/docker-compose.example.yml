@@ -1,0 +1,45 @@
+# docker-compose 示例（生产部署建议参考 README 安全配置）
+version: '3.8'
+
+services:
+  xalfred:
+    image: xalfred-server:latest
+    ports:
+      - "8080:8080"
+      # 管理后台端口：仅在内网或通过 SSH 隧道访问，不要直接对公网暴露
+      # 如需暴露，必须配置 nginx + IP 白名单或 Cloudflare Access
+      # - "127.0.0.1:8081:8081"  # 仅本地访问
+    environment:
+      XALFRED_DSN: "xalfred:change-me@tcp(mysql:3306)/xalfred?parseTime=true&loc=UTC&charset=utf8mb4"
+      XALFRED_JWT_SECRET: "change-me-openssl-rand-hex-32"
+      XALFRED_ADDR: ":8080"
+      # 管理后台地址（不配则关闭）
+      XALFRED_ADMIN_ADDR: "127.0.0.1:8081"
+      XALFRED_APPLE_AUDIENCE: "com.xfuteam.alfred"
+      XALFRED_PUBLIC_URL: "https://alfred.example.com"
+      # APNs 配置（可选）
+      # XALFRED_APNS_KEY_ID: "ABC123"
+      # XALFRED_APNS_TEAM_ID: "DEF456"
+      # XALFRED_APNS_KEY_P8: "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+    depends_on:
+      - mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["/xalfred", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: change-me-root
+      MYSQL_DATABASE: xalfred
+      MYSQL_USER: xalfred
+      MYSQL_PASSWORD: change-me
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

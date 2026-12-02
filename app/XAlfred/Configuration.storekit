@@ -1,0 +1,137 @@
+{
+  "identifier" : "7AC88E48",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6739013476",
+    "_developerTeamID" : "4SK6GNT67M",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 763087620.49348807,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21542467",
+      "localizations" : [
+
+      ],
+      "name" : "XAlfred Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "9.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6739014228",
+          "introductoryOffer" : {
+            "internalID" : "21542468",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Unlimited connectors and decisions",
+              "displayName" : "XAlfred Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.xfuteam.alfred.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "XAlfred Pro Monthly",
+          "subscriptionGroupID" : "21542467",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "99.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6739014729",
+          "introductoryOffer" : {
+            "internalID" : "21542469",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Unlimited connectors and decisions (save 2 months)",
+              "displayName" : "XAlfred Pro Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.xfuteam.alfred.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "XAlfred Pro Yearly",
+          "subscriptionGroupID" : "21542467",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

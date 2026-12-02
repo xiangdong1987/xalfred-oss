@@ -1,0 +1,130 @@
+# 工程唯一来源：改完执行 `xcodegen generate`（在 app 目录）重新生成 XAlfred.xcodeproj。
+name: XAlfred
+options:
+  bundleIdPrefix: com.xfuteam
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+  # 开发语言英文：系统语言不是中/英/意时显示英文。文案见 l10n/strings.py。
+  developmentLanguage: en
+settings:
+  base:
+    DEVELOPMENT_TEAM: 4SK6GNT67M
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.5"
+    CURRENT_PROJECT_VERSION: "1"
+    # 后端地址（第一版只做 Sign in with Apple，不接 Google）。
+    XALFRED_API_BASE: "https://alfred.xfuteam.com"
+packages:
+  XAlfredKit:
+    path: XAlfredKit
+targets:
+  XAlfred:
+    type: application
+    platform: iOS
+    sources: [XAlfred]
+    dependencies:
+      - package: XAlfredKit
+      - target: XAlfredNotificationService
+      - target: XAlfredWatch
+    entitlements:
+      path: XAlfred/XAlfred.entitlements
+      properties:
+        aps-environment: development
+        com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.developer.applesignin: [Default]
+    info:
+      path: XAlfred/Info.plist
+      properties:
+        CFBundleDisplayName: XAlfred
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [remote-notification]
+        # 分享战报时「存储图像」需要。
+        NSPhotoLibraryAddUsageDescription: Save your weekly XAlfred report card to Photos.
+        # 只用 HTTPS（系统加密），属于豁免，免去每次 TestFlight 出口合规询问。
+        ITSAppUsesNonExemptEncryption: false
+        XAlfredAPIBase: $(XALFRED_API_BASE)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xfuteam.alfred
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # 只做 iPhone：通用版会被要求支持 iPad 全方向（ITMS-90474）。
+        TARGETED_DEVICE_FAMILY: "1"
+  XAlfredNotificationService:
+    type: app-extension
+    platform: iOS
+    sources: [XAlfredNotificationService]
+    dependencies:
+      - package: XAlfredKit
+    info:
+      path: XAlfredNotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: XAlfredNotificationService
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xfuteam.alfred.NotificationService
+  XAlfredWatch:
+    type: application
+    platform: watchOS
+    sources: [XAlfredWatch]
+    dependencies:
+      - package: XAlfredKit
+      - target: XAlfredWatchWidget
+    entitlements:
+      path: XAlfredWatch/XAlfredWatch.entitlements
+      properties:
+        # 复杂功能的 WidgetKit 推送 topic 是 <手表 App bundle>.push-type.widgets，App ID 需开推送。
+        aps-environment: development
+        # 和复杂功能共用凭据（token / 后端地址 / 快照）。
+        keychain-access-groups: [$(AppIdentifierPrefix)com.xfuteam.alfred.shared]
+    info:
+      path: XAlfredWatch/Info.plist
+      properties:
+        CFBundleDisplayName: XAlfred
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.xfuteam.alfred
+        XAlfredAPIBase: $(XALFRED_API_BASE)
+        XAlfredKeychainGroup: $(DEVELOPMENT_TEAM).com.xfuteam.alfred.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xfuteam.alfred.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  XAlfredWatchWidget:
+    # 表盘复杂功能。WidgetKit 推送刷新（WidgetPushHandler）要 watchOS 26，扩展单独抬高；
+    # 手表 App 本身仍是 10.0，老系统上只是没有这个复杂功能。
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "26.0"
+    sources: [XAlfredWatchWidget]
+    dependencies:
+      - package: XAlfredKit
+    entitlements:
+      path: XAlfredWatchWidget/XAlfredWatchWidget.entitlements
+      properties:
+        aps-environment: development
+        keychain-access-groups: [$(AppIdentifierPrefix)com.xfuteam.alfred.shared]
+    info:
+      path: XAlfredWatchWidget/Info.plist
+      properties:
+        CFBundleDisplayName: XAlfred
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        XAlfredAPIBase: $(XALFRED_API_BASE)
+        XAlfredKeychainGroup: $(DEVELOPMENT_TEAM).com.xfuteam.alfred.shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xfuteam.alfred.watchkitapp.widget

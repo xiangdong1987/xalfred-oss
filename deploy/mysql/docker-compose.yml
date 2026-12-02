@@ -1,0 +1,96 @@
+# XAlfred MySQL 8：与应用同机部署的专用数据库
+# 部署位置：与 xalfred 应用容器同一台机器、同一 Docker 网络
+# 用法：
+#   1. 复制 .env.example 为 .env，填写密码（至少 MYSQL_ROOT_PASSWORD 和 XALFRED_PASSWORD）
+#   2. 确保宿主机路径存在：sudo mkdir -p /srv/xalfred-mysql/data /srv/xalfred-mysql/backups
+#   3. docker compose up -d
+#   4. 应用首次启动时会自动建表，无需手动初始化
+
+services:
+  mysql:
+    image: mysql:8.0.40  # 精确版本，避免自动升级（MySQL 8.0 是 LTS，支持到 2026-04）
+    container_name: xalfred-mysql
+    restart: unless-stopped
+    
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: xalfred
+      MYSQL_USER: xalfred
+      MYSQL_PASSWORD: ${XALFRED_PASSWORD}
+      TZ: UTC
+    
+    volumes:
+      # 数据持久化到宿主机（生产数据，定期备份此目录）
+      - /srv/xalfred-mysql/data:/var/lib/mysql
+      # 自定义配置（优化、字符集、连接数）
+      - ./my.cnf:/etc/mysql/conf.d/xalfred.cnf:ro
+    
+    # 仅监听内部 Docker 网络，不暴露到宿主机（xalfred 容器通过 Docker 网络访问）
+    # 如需宿主机本地访问（如运行迁移脚本），取消注释下面 ports 并在迁移完成后重新注释
+    # ports:
+    #   - "127.0.0.1:3306:3306"
+    
+    networks:
+      - xalfred-network
+    
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    
+    # 资源限制（防止单容器吃满内存）
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+  # 自动备份（每日 3:00 UTC 运行，保留 7 个每日 + 4 个每周备份）
+  backup:
+    image: mysql:8.0.40
+    container_name: xalfred-mysql-backup
+    restart: unless-stopped
+    
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      BACKUP_RETENTION_DAYS: 7
+      BACKUP_RETENTION_WEEKS: 4
+      TZ: UTC
+    
+    volumes:
+      - /srv/xalfred-mysql/backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    
+    networks:
+      - xalfred-network
+    
+    depends_on:
+      mysql:
+        condition: service_healthy
+    
+    # 每日 3:00 UTC 跑一次 backup.sh。mysql:8.0.40 是 Oracle Linux，没有 apt-get / cron，
+    # 所以用 sleep 循环定时；日志直接进 docker logs xalfred-mysql-backup。单次失败不影响下一次。
+    entrypoint:
+      - bash
+      - -c
+      - |
+        echo "[$$(date -u '+%F %T UTC')] backup scheduler started, runs daily at 03:00 UTC"
+        while true; do
+          now=$$(date -u +%s)
+          next=$$(date -u -d 'today 03:00' +%s)
+          [ "$$now" -ge "$$next" ] && next=$$(date -u -d 'tomorrow 03:00' +%s)
+          echo "[$$(date -u '+%F %T UTC')] next backup at $$(date -u -d "@$$next" '+%F %T UTC')"
+          sleep $$((next - now))
+          bash /backup.sh || echo "[$$(date -u '+%F %T UTC')] backup FAILED, will retry next day"
+        done
+
+networks:
+  xalfred-network:
+    name: xalfred-network
+    driver: bridge
